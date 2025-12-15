@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CNC Control - Secuencia Automática</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <header class="header">
+        <div class="logo">
+          <i class="fas fa-cogs"></i>
+          <h1>CNC CONTROL AUTOMÁTICO</h1>
+        </div>
+        <div class="status-indicator">
+          <div class="status-dot" id="systemStatus"></div>
+          <span id="statusText">Conectando...</span>
+        </div>
+      </header>
+
+      <!-- Panel Principal -->
+      <main class="main-content">
+        <!-- Panel Izquierdo: Editor G-code -->
+        <section class="panel left-panel">
+          <div class="panel-header">
+            <i class="fas fa-code"></i>
+            <h2>EDITOR G-CODE</h2>
+          </div>
+
+          <div class="editor-container">
+            <textarea
+              id="gcodeEditor"
+              placeholder="Escribe o pega tu código G aquí..."
+            >
+G21 ; Unidades en mm
+G90 ; Posicionamiento absoluto
+G0 Z5 ; Elevar herramienta
+G0 X0 Y0 ; Ir al origen
+G1 Z-2 F500 ; Bajar herramienta
+G1 X100 Y0 F1000 ; Movimiento X
+G1 X100 Y80 F1000 ; Movimiento Y
+G1 X0 Y80 F1000 ; Movimiento -X
+G1 X0 Y0 F1000 ; Movimiento -Y
+G0 Z5 ; Elevar herramienta
+M30 ; Fin del programa
+                    </textarea
+            >
+
+            <div class="editor-info">
+              <span
+                ><i class="fas fa-file-code"></i>
+                <span id="lineCount">12 líneas</span></span
+              >
+              <span
+                ><i class="fas fa-database"></i>
+                <span id="charCount">456 caracteres</span></span
+              >
+            </div>
+          </div>
+
+          <div class="file-actions">
+            <button class="btn btn-secondary" onclick="cargarArchivo()">
+              <i class="fas fa-upload"></i> Cargar Archivo
+            </button>
+            <button class="btn btn-secondary" onclick="guardarGCode()">
+              <i class="fas fa-save"></i> Guardar
+            </button>
+            <button class="btn btn-secondary" onclick="limpiarEditor()">
+              <i class="fas fa-broom"></i> Limpiar
+            </button>
+          </div>
+        </section>
+
+        <!-- Panel Derecho: Control y Secuencia -->
+        <section class="panel right-panel">
+          <div class="panel-header">
+            <i class="fas fa-play-circle"></i>
+            <h2>SECUENCIA AUTOMÁTICA</h2>
+          </div>
+
+          <!-- Estado del Sistema -->
+          <div class="status-card">
+            <h3><i class="fas fa-info-circle"></i> Estado del Sistema</h3>
+            <div class="status-grid">
+              <div class="status-item">
+                <label>Motor/Faja:</label>
+                <span class="status-value" id="motorStatus">DETENIDO</span>
+              </div>
+              <div class="status-item">
+                <label>Fin de Carrera:</label>
+                <span class="status-value" id="finCarreraStatus">INACTIVO</span>
+              </div>
+              <div class="status-item">
+                <label>CNC:</label>
+                <span class="status-value" id="cncStatus">DESCONECTADO</span>
+              </div>
+              <div class="status-item">
+                <label>Secuencia:</label>
+                <span class="status-value" id="sequenceStatus">INACTIVA</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Control de Secuencia -->
+          <div class="sequence-card">
+            <h3><i class="fas fa-list-ol"></i> Pasos de la Secuencia</h3>
+
+            <div class="steps">
+              <div class="step" id="step1">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                  <h4>Activar Motor/Faja</h4>
+                  <p>El motor se activará automáticamente</p>
+                </div>
+                <div class="step-status"><i class="fas fa-clock"></i></div>
+              </div>
+
+              <div class="step" id="step2">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                  <h4>Esperar Fin de Carrera</h4>
+                  <p>Detectará automáticamente</p>
+                </div>
+                <div class="step-status"><i class="fas fa-clock"></i></div>
+              </div>
+
+              <div class="step" id="step3">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                  <h4>Enviar G-code al CNC</h4>
+                  <p>Se enviará automáticamente</p>
+                </div>
+                <div class="step-status"><i class="fas fa-clock"></i></div>
+              </div>
+            </div>
+
+            <div class="sequence-controls">
+              <button
+                class="btn btn-primary btn-large"
+                onclick="enviarYejecutar()"
+                id="startBtn"
+              >
+                <i class="fas fa-play"></i> Enviar y Ejecutar Secuencia
+              </button>
+
+              <button
+                class="btn btn-secondary"
+                onclick="activarMotor()"
+                id="manualActivateBtn"
+                style="margin-left: 8px"
+              >
+                <i class="fas fa-power-off"></i> Activar Motor (Manual)
+              </button>
+
+              <button
+                class="btn btn-info"
+                onclick="enviarDirecto()"
+                id="sendDirectBtn"
+              >
+                <i class="fas fa-paper-plane"></i> Enviar (Directo)
+              </button>
+
+              <button
+                class="btn btn-danger"
+                onclick="detenerEmergencia()"
+                id="stopBtn"
+              >
+                <i class="fas fa-stop"></i> PARADA EMERGENCIA
+              </button>
+
+              <button
+                class="btn btn-warning"
+                onclick="pausarSecuencia()"
+                id="pauseBtn"
+              >
+                <i class="fas fa-pause"></i> PAUSAR
+              </button>
+
+              <button
+                class="btn btn-success"
+                onclick="reiniciarYSincronizar()"
+                id="resyncBtn"
+              >
+                <i class="fas fa-sync-alt"></i> Reiniciar y Sincronizar
+              </button>
+            </div>
+
+            <div class="timer">
+              <i class="fas fa-clock"></i>
+              <span id="timerDisplay">00:00</span>
+              <button
+                class="btn btn-secondary"
+                style="margin-left: 12px; padding: 8px 12px; font-size: 0.9rem"
+                onclick="resetTimer()"
+              >
+                Reiniciar reloj
+              </button>
+            </div>
+          </div>
+
+          <!-- Log del Sistema -->
+          <div class="log-card">
+            <h3><i class="fas fa-clipboard-list"></i> Log del Sistema</h3>
+            <div class="log-container" id="logContainer">
+              <div class="log-entry">Sistema inicializado...</div>
+            </div>
+            <button class="btn btn-small" onclick="limpiarLog()">
+              <i class="fas fa-trash"></i> Limpiar Log
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Panel de Configuración (manual IBT) -->
+      <div class="container">
+        <section class="panel">
+          <div class="panel-header">
+            <i class="fas fa-sliders-h"></i>
+            <h2>CONFIGURACIÓN / CONTROL MANUAL</h2>
+          </div>
+          <div
+            style="padding: 20px; display: flex; gap: 12px; align-items: center"
+          >
+            <button class="btn btn-secondary" onclick="motorAvanzar()">
+              <i class="fas fa-arrow-up"></i> Avanzar IBT
+            </button>
+            <button class="btn btn-secondary" onclick="motorRetroceder()">
+              <i class="fas fa-arrow-down"></i> Retroceder IBT
+            </button>
+            <button class="btn btn-secondary" onclick="motorDetener()">
+              <i class="fas fa-stop"></i> Detener IBT
+            </button>
+            <span style="margin-left: 16px; color: var(--gray)"
+              >Controles manuales para mover la faja (IBT)</span
+            >
+          </div>
+        </section>
+      </div>
+
+      <!-- Footer -->
+      <footer class="footer">
+        <p>CNC Control Automático | ESP32 + Arduino Mega | Proyecto PDM 2025</p>
+        <p id="connectionInfo">Conectado a: 192.168.4.1</p>
+      </footer>
+    </div>
+
+    <!-- Input oculto para cargar archivos -->
+    <input
+      type="file"
+      id="fileInput"
+      accept=".gcode,.nc,.txt"
+      style="display: none"
+    />
+
+    <!-- Incluir JavaScript -->
+    <script src="/script.js"></script>
+  </body>
+</html>
